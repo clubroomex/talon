@@ -116,10 +116,19 @@ async def run(goal: str, working_dir: str | None = None) -> PlanResult:
     if not raw_plan:
         raise RuntimeError(f"Planner did not produce a plan after {turns} turns")
 
-    if raw_plan.startswith("```"):
-        raw_plan = raw_plan.split("```")[1]
-        if raw_plan.startswith("json"):
-            raw_plan = raw_plan[4:]
+    # Strip markdown fences if present (handles ```json ... ``` wrapping)
+    if "```" in raw_plan:
+        parts = raw_plan.split("```")
+        for part in parts:
+            candidate = part.lstrip("json").strip()
+            if candidate.startswith("{"):
+                raw_plan = candidate
+                break
+
+    # Strip leading prose if the model prefixed the JSON with explanation
+    brace = raw_plan.find("{")
+    if brace > 0:
+        raw_plan = raw_plan[brace:]
 
     try:
         data = json.loads(raw_plan)
