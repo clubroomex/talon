@@ -137,13 +137,18 @@ def _resolution_source(role: str) -> str:
 
 def model_config_summary() -> dict[str, dict[str, str]]:
     """Return resolved model + source for each role. Used by loop.py at startup."""
+    cc_label = os.getenv("CLAUDE_CODE_MODEL", "subscription default")
+    use_cc = os.getenv("TALON_PROVIDER", "").lower() == "claude-code"
     summary = {}
     for role in ROLE_ENV:
-        try:
-            summary[role] = {
-                "model": resolve_model(role),
-                "source": _resolution_source(role),
-            }
-        except RuntimeError as e:
-            summary[role] = {"model": "ERROR", "source": str(e)}
+        if use_cc and role == "subagent":
+            summary[role] = {"model": cc_label, "source": "claude-code"}
+        else:
+            try:
+                summary[role] = {
+                    "model": resolve_model(role),
+                    "source": _resolution_source(role),
+                }
+            except RuntimeError as e:
+                summary[role] = {"model": "ERROR", "source": str(e)}
     return summary

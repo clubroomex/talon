@@ -53,6 +53,8 @@ _PROVIDER_KEYS = [
 
 
 def _check_env() -> None:
+    if os.getenv("TALON_PROVIDER", "").lower() == "claude-code":
+        return  # Claude Code SDK uses subscription auth — no API key required
     if not any(os.getenv(k) for k in _PROVIDER_KEYS):
         console.print(
             "[red]Error: no LLM API key found. Set at least one of: "
